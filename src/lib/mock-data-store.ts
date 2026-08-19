@@ -849,6 +849,8 @@ class LMSDataStore {
   private notifications: Notification[] = [...SEED_NOTIFICATIONS];
   private auditLogs: AuditLog[] = [...SEED_AUDIT_LOGS];
 
+  getAuditLogs() { return this.auditLogs; }
+
   // Users
   getUsers() { return this.users; }
   getUserById(id: string) { return this.users.find(u => u.id === id); }
@@ -954,7 +956,16 @@ class LMSDataStore {
     this.courses = this.courses.filter(c => c.id !== id);
   }
 
+  createCourseModule(courseId: string, data: any) {
+    return { id: `mod-${Date.now()}`, courseId, ...data, lessons: [] };
+  }
+
+  createLesson(moduleId: string, data: any) {
+    return { id: `les-${Date.now()}`, moduleId, ...data };
+  }
+
   // Enrollments
+  getEnrollments() { return this.enrollments; }
   getEnrollmentsByStudent(studentId: string) {
     return this.enrollments
       .filter(e => e.studentId === studentId)
