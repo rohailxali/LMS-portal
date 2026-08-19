@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { 
   Search, 
@@ -13,11 +13,10 @@ import {
 import { CourseCard } from "@/components/course/course-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { mockDb } from "@/lib/mock-data-store";
 
-export default function CourseCatalogPage() {
+function CourseCatalogContent() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") || "all";
   const initialSearch = searchParams.get("search") || "";
@@ -30,11 +29,9 @@ export default function CourseCatalogPage() {
   const categories = mockDb.getCategories();
   const allCourses = mockDb.getPublishedCourses();
 
-  // Filter & Sort Logic
   const filteredCourses = useMemo(() => {
     return allCourses
       .filter((course) => {
-        // Search query
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           const matchesTitle = course.title.toLowerCase().includes(q);
@@ -43,33 +40,22 @@ export default function CourseCatalogPage() {
           const matchesInstructor = course.instructor?.name.toLowerCase().includes(q) || false;
           if (!matchesTitle && !matchesDesc && !matchesTags && !matchesInstructor) return false;
         }
-
-        // Category
         if (selectedCategory !== "all") {
           if (course.category?.slug !== selectedCategory && course.categoryId !== selectedCategory) {
             return false;
           }
         }
-
-        // Difficulty
         if (selectedDifficulty !== "all") {
           if (course.difficulty.toUpperCase() !== selectedDifficulty.toUpperCase()) {
             return false;
           }
         }
-
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === "popular") {
-          return (b.enrollmentsCount || 0) - (a.enrollmentsCount || 0);
-        }
-        if (sortBy === "newest") {
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        }
-        if (sortBy === "duration") {
-          return (b.duration || 0) - (a.duration || 0);
-        }
+        if (sortBy === "popular") return (b.enrollmentsCount || 0) - (a.enrollmentsCount || 0);
+        if (sortBy === "newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        if (sortBy === "duration") return (b.duration || 0) - (a.duration || 0);
         return 0;
       });
   }, [allCourses, searchQuery, selectedCategory, selectedDifficulty, sortBy]);
@@ -86,7 +72,6 @@ export default function CourseCatalogPage() {
   return (
     <div className="min-h-screen bg-background py-10 sm:py-14">
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Header Title */}
         <div className="space-y-3 max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 dark:border-blue-900/50 dark:bg-blue-950/40 px-3.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
             <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
@@ -100,9 +85,7 @@ export default function CourseCatalogPage() {
           </p>
         </div>
 
-        {/* Search & Filter Bar */}
         <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-sm space-y-5">
-          {/* Top Search Input */}
           <div className="relative flex items-center">
             <Search className="absolute left-3.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -122,7 +105,6 @@ export default function CourseCatalogPage() {
             )}
           </div>
 
-          {/* Category Tabs */}
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/50">
             <button
               onClick={() => setSelectedCategory("all")}
@@ -149,9 +131,7 @@ export default function CourseCatalogPage() {
             ))}
           </div>
 
-          {/* Secondary Filters: Difficulty & Sort */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-border/50 text-xs">
-            {/* Difficulty */}
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-muted-foreground">Difficulty:</span>
               {["all", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map((diff) => (
@@ -169,19 +149,17 @@ export default function CourseCatalogPage() {
               ))}
             </div>
 
-            {/* Sort Order */}
             <div className="flex items-center gap-2">
               <span className="font-semibold text-muted-foreground">Sort By:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => setSortBy(e.target.value as "popular" | "newest" | "duration")}
                 className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="popular">Most Popular</option>
                 <option value="newest">Newest First</option>
                 <option value="duration">Longest Duration</option>
               </select>
-
               {hasActiveFilters && (
                 <Button
                   variant="ghost"
@@ -196,14 +174,12 @@ export default function CourseCatalogPage() {
           </div>
         </div>
 
-        {/* Results Count */}
         <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
           <span>
             Showing <strong className="text-foreground font-semibold">{filteredCourses.length}</strong> {filteredCourses.length === 1 ? "course" : "courses"}
           </span>
         </div>
 
-        {/* Course Grid */}
         {filteredCourses.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCourses.map((course) => (
@@ -221,5 +197,34 @@ export default function CourseCatalogPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// Skeleton for Suspense fallback
+function CourseCatalogSkeleton() {
+  return (
+    <div className="min-h-screen bg-background py-10 sm:py-14">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="space-y-3 max-w-3xl">
+          <div className="h-6 w-40 rounded-full bg-muted animate-pulse" />
+          <div className="h-10 w-72 rounded bg-muted animate-pulse" />
+          <div className="h-5 w-full rounded bg-muted animate-pulse" />
+        </div>
+        <div className="rounded-2xl border border-border/80 bg-card p-6 h-40 animate-pulse" />
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="rounded-xl border border-border bg-card h-72 animate-pulse" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CourseCatalogPage() {
+  return (
+    <Suspense fallback={<CourseCatalogSkeleton />}>
+      <CourseCatalogContent />
+    </Suspense>
   );
 }
