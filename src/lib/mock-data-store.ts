@@ -849,8 +849,6 @@ class LMSDataStore {
   private notifications: Notification[] = [...SEED_NOTIFICATIONS];
   private auditLogs: AuditLog[] = [...SEED_AUDIT_LOGS];
 
-  getAuditLogs() { return this.auditLogs; }
-
   // Users
   getUsers() { return this.users; }
   getUserById(id: string) { return this.users.find(u => u.id === id); }
